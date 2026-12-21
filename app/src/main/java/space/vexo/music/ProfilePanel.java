@@ -152,7 +152,9 @@ final class ProfilePanel extends MusicSurface {
     block.setGravity(Gravity.CENTER);
     block.setBackground(surface(PANEL, dp(16)));
     block.setPadding(dp(2), dp(12), dp(2), dp(12));
-    block.addView(text(String.valueOf(count), 18, TEXT, true));
+    TextView value = text(String.valueOf(count), 18, TEXT, true);
+    value.setGravity(Gravity.CENTER);
+    block.addView(value, new LinearLayout.LayoutParams(-1, -2));
     gap(block, 4);
     TextView caption = text(label, 12, MUTED, false);
     caption.setGravity(Gravity.CENTER);

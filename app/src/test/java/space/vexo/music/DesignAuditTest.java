@@ -32,7 +32,10 @@ public class DesignAuditTest {
         assertNotSame(profile.getParent(), region.getParent());
         assertTrue(profile.performClick());
         assertNotNull(find.text(root, "Save profile"));
-        assertNotNull(find.text(root, "Likes"));
+        TextView likes = find.text(root, "Likes");
+        assertNotNull(likes);
+        TextView count = (TextView) ((ViewGroup) likes.getParent()).getChildAt(0);
+        assertEquals(Gravity.CENTER_HORIZONTAL, count.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK);
         assertNotNull(find.text(root, "Recent"));
         find.capture(root, "profile-redesign-" + theme, 640);
         find.description(root, "Back").performClick();

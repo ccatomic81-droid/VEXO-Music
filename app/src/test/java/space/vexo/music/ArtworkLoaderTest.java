@@ -240,7 +240,7 @@ public class ArtworkLoaderTest {
   }
 
   @Test
-  public void smallRowsUseSmallCoversAndAccentMatchesTheGreenPalette() {
+  public void smallRowsUseSmallCoversAndAccentMatchesBothThemes() {
     ImageView small = view();
     assertEquals(128, ArtworkLoader.size(small));
     assertEquals(
@@ -249,6 +249,14 @@ public class ArtworkLoaderTest {
     assertEquals(
         "https://i.ytimg.com/vi/id/hqdefault.jpg",
         ArtworkQuality.forSize("https://i.ytimg.com/vi/id/hqdefault.jpg", 128));
-    assertEquals(0xff1ed760, Visuals.ACCENT);
+    boolean previous = Visuals.light;
+    try {
+      Visuals.appearance(false);
+      assertEquals(0xffff986f, Visuals.ACCENT);
+      Visuals.appearance(true);
+      assertEquals(0xff892d76, Visuals.ACCENT);
+    } finally {
+      Visuals.appearance(previous);
+    }
   }
 }
