@@ -128,7 +128,7 @@ public class FullHeightPanelTest {
       layout(root, "youtube-full-height-android8-320");
       assertEquals(592, root.getChildAt(1).getBottom());
       assertTrue(find.description(root, "Close Your YouTube taste").isShown());
-      assertEquals(0xff1ed760, Visuals.ACCENT);
+      assertEquals(0xffff986f, Visuals.ACCENT);
       assertEquals(0xff121212, Visuals.BG);
       dialog.dismiss();
     }

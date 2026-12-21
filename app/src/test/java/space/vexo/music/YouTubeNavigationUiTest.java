@@ -25,15 +25,21 @@ public class YouTubeNavigationUiTest {
   }
 
   @Test
-  public void flatNavigationKeepsTransparentDockAndOptionalYouTube() throws Exception {
+  public void floatingNavigationKeepsTransparentDockAndOptionalYouTube() throws Exception {
     try (ActivityController<MainActivity> activity =
         Robolectric.buildActivity(MainActivity.class).setup()) {
       MainActivity a = activity.get();
       View root = a.findViewById(android.R.id.content);
       View nav = (View) find.description(root, "Settings tab").getParent();
-      assertTrue(nav.getBackground() instanceof android.graphics.drawable.ColorDrawable);
-      assertEquals(Visuals.BG, ((android.graphics.drawable.ColorDrawable) nav.getBackground()).getColor());
-      assertEquals(0f, nav.getElevation(), 0f);
+      assertTrue(nav.getBackground() instanceof android.graphics.drawable.GradientDrawable);
+      android.graphics.drawable.GradientDrawable pill =
+          (android.graphics.drawable.GradientDrawable) nav.getBackground();
+      assertEquals(30f, pill.getCornerRadius(), 0f);
+      assertEquals(Visuals.light ? 0xfaffffff : 0xfa201c25, pill.getColor().getDefaultColor());
+      assertEquals(5f, nav.getElevation(), 0f);
+      ViewGroup home = (ViewGroup) find.description(root, "Home tab");
+      assertTrue(home.isSelected());
+      assertNotNull(home.getChildAt(0).getBackground());
       View dock = (View) nav.getParent();
       assertNull(dock.getBackground());
       assertTrue(dock.getParent() instanceof android.widget.FrameLayout);
@@ -79,8 +85,13 @@ public class YouTubeNavigationUiTest {
       View page = content.getChildAt(content.getChildCount() - 1);
       assertTrue(page instanceof android.widget.ScrollView);
       assertTrue(page.getPaddingBottom() >= dock.getHeight());
-      assertEquals(0, nav.getLeft());
-      assertEquals(backdrop.getWidth(), nav.getRight());
+      assertEquals(8, nav.getLeft());
+      assertEquals(backdrop.getWidth() - 8, nav.getRight());
+      assertEquals(8, dock.getHeight() - nav.getBottom());
+      for (int i = 0; i < ((ViewGroup) nav).getChildCount(); i++) {
+        View tab = ((ViewGroup) nav).getChildAt(i);
+        assertTrue(tab.getWidth() >= 48 && tab.getHeight() >= 48);
+      }
     }
   }
 
