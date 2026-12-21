@@ -626,13 +626,12 @@ public final class MainActivity extends ComponentActivity {
 
   private void buildNav() {
     nav = row();
-    nav.setPadding(dp(6), dp(2), dp(6), dp(2));
+    nav.setPadding(dp(4), dp(4), dp(4), dp(5));
     nav.setMinimumHeight(dp(64));
-    // Only the pill has a surface; the surrounding overlay stays transparent.
-    nav.setBackgroundColor(BG);
-    nav.setElevation(0);
+    nav.setBackground(surface(light ? 0xfaffffff : 0xfa201c25, dp(30)));
+    nav.setElevation(dp(5));
     LinearLayout.LayoutParams navLayout = new LinearLayout.LayoutParams(-1, -2);
-    navLayout.setMargins(0, 0, 0, 0);
+    navLayout.setMargins(dp(8), dp(4), dp(8), dp(8));
     floatingDock.addView(nav, navLayout);
   }
 
@@ -664,6 +663,12 @@ public final class MainActivity extends ComponentActivity {
     return item != null && (state == Player.STATE_READY || state == Player.STATE_BUFFERING);
   }
 
+  private void styleTab(Icon glyph, String name, boolean selected) {
+    glyph.setGlyphSize(22);
+    glyph.set(name, selected ? Color.WHITE : MUTED);
+    glyph.setBackground(selected ? sunset(dp(20)) : null);
+  }
+
   private void refreshNav() {
     String[] labels = {"Home", "Search", "Library", "Settings", "Smart"};
     String[] names = {"home", "search", "library", "settings", "smart"};
@@ -672,8 +677,7 @@ public final class MainActivity extends ComponentActivity {
         LinearLayout item = (LinearLayout) nav.getChildAt(j);
         boolean selected = labels[j].equals(tab);
         Icon glyph = (Icon) item.getChildAt(0);
-        glyph.set(names[j], selected ? TEXT : MUTED);
-        glyph.setBackground(null);
+        styleTab(glyph, names[j], selected);
         TextView caption = (TextView) item.getChildAt(1);
         caption.setTextColor(selected ? TEXT : MUTED);
         item.setSelected(selected);
@@ -686,16 +690,18 @@ public final class MainActivity extends ComponentActivity {
       LinearLayout item = column();
       item.setGravity(Gravity.CENTER);
       Icon i = new Icon(this, names[j], selected ? TEXT : MUTED);
-      i.setGlyphSize(24);
-      item.addView(i, new LinearLayout.LayoutParams(dp(48), dp(40)));
+      styleTab(i, names[j], selected);
+      item.addView(i, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
       i.setContentDescription(label);
       i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
       TextView caption = text(label, 10, selected ? TEXT : MUTED, selected);
       caption.setGravity(Gravity.CENTER);
+      caption.setMaxLines(1);
+      caption.setEllipsize(TextUtils.TruncateAt.END);
       caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
       item.addView(caption);
-      caption.setOnClickListener(v -> item.performClick());
+
       item.setMinimumHeight(dp(60));
       item.setSelected(selected);
       item.setFocusable(true);
@@ -937,6 +943,7 @@ public final class MainActivity extends ComponentActivity {
     suggestionBody = null;
     if (profilePanel != null) profileDraft = profilePanel.draft();
     profilePanel = null;
+    content.setBackground(null);
     content.removeAllViews();
     listAdapter = null;
     searchField = null;
@@ -1624,13 +1631,17 @@ public final class MainActivity extends ComponentActivity {
     control.setMinHeight(dp(48));
     control.setPadding(dp(8), dp(8), dp(8), dp(8));
     control.setMaxLines(2);
-    if (selected) control.setBackground(round(SELECTED, dp(10)));
+    if (selected) {
+      control.setTextColor(Color.WHITE);
+      control.setBackground(sunset(dp(22)));
+    }
     control.setSelected(selected);
     control.setOnClickListener(v -> action.run());
     return control;
   }
 
   private void renderSearch() {
+    content.setBackground(new HomeGradient(light, getResources().getDisplayMetrics().density));
     LinearLayout h = column();
     h.setPadding(dp(20), dp(8), dp(20), dp(8));
     LinearLayout titleRow = row();
@@ -1673,7 +1684,7 @@ public final class MainActivity extends ComponentActivity {
       gap(h, 8);
     }
     LinearLayout box = row();
-    box.setBackground(round(PANEL, dp(28)));
+    box.setBackground(surface(light ? PANEL : 0xe6121016, dp(28)));
     box.setPadding(dp(8), 0, dp(4), 0);
     Icon find = icon("search", LIME, this::search);
     find.setGlyphSize(22);
@@ -1685,7 +1696,7 @@ public final class MainActivity extends ComponentActivity {
     searchField.setSingleLine();
     searchField.setHint(
         searchCategory == null
-            ? "What do you want to listen to?"
+            ? "Search songs or artists"
             : "Search in " + searchCategory.name);
     searchField.setBackgroundColor(Color.TRANSPARENT);
     searchField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -1743,7 +1754,7 @@ public final class MainActivity extends ComponentActivity {
     gap(h, 12);
     LinearLayout source = row();
     source.setPadding(dp(4), dp(4), dp(4), dp(4));
-    source.setBackground(round(PANEL, dp(14)));
+    source.setBackground(surface(PANEL, dp(24)));
     source.addView(
         searchSource(
             "YouTube",
@@ -3891,64 +3902,76 @@ public final class MainActivity extends ComponentActivity {
   }
 
   private void renderSettings() {
-    header("MAKE IT YOURS", "Settings");
+    LinearLayout top = row();
+    top.setPadding(dp(16), dp(6), dp(16), dp(6));
+    Icon back = icon("back", TEXT, () -> navigate("Home"));
+    back.setContentDescription("Back to Home");
+    back.setBackground(surface(PANEL, dp(16)));
+    top.addView(back);
+    TextView heading = text("Settings", 20, TEXT, true);
+    heading.setGravity(Gravity.CENTER);
+    top.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
+    top.addView(new Space(this), new LinearLayout.LayoutParams(dp(48), 1));
+    content.addView(top);
     ScrollView scroll = new ScrollView(this);
     LinearLayout body = column();
-    body.setPadding(dp(22), dp(8), dp(22), dp(24));
+    body.setPadding(dp(16), dp(4), dp(16), dp(24));
+    scroll.setVerticalScrollBarEnabled(false);
     scroll.addView(body);
     content.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-    settingsGroup(body, "Your VEXO");
+    LinearLayout group = settingsGroup(body, "Your VEXO");
     setting(
-        body,
+        group,
         "Appearance",
         AppAppearance.label(this) + " · light and dark themes",
         false,
         this::chooseAppearance);
-    setting(body, "Your profile", profile.name() + " · name and photo", false, this::openProfile);
+    setting(group, "Your profile", profile.name() + " · name and photo", false, this::openProfile);
     setting(
-        body,
+        group,
         "VEXO account",
         account.signedIn() ? account.email() : "Sign in or continue as a guest",
         false,
         this::showAccount);
     setting(
-        body,
+        group,
         "Notifications",
         "Permissions and optional update alerts",
         false,
         this::showNotifications);
     setting(
-        body,
+        group,
         "YouTube taste",
         "Optional · liked music and VEXO picks · manage connection",
         false,
         () -> youtube.show());
-    settingsGroup(body, "Playback & discovery");
+    group = settingsGroup(body, "Playback & discovery");
     setting(
-        body,
+        group,
         "Music region",
         RegionPolicy.name(RegionPolicy.current(this)) + " · tap to change",
         false,
         this::chooseRegion);
     setting(
-        body,
+        group,
         "Autoplay related songs",
         autoplayEnabled()
             ? "On · keep music going after the online queue"
             : "Off · stop at the end of your queue",
-        false,
+        true,
+        autoplayEnabled(),
         () -> {
           setAutoplay(!autoplayEnabled());
           render();
         });
     setting(
-        body,
+        group,
         "Song radio tuner",
         new RadioStore(this).mode().label + " · choose familiarity and variety",
         false,
         this::tuneRadio);
     setting(
-        body,
+        group,
         "Reset radio feedback",
         new RadioStore(this).hiddenCount() + " hidden songs · allow them in future radio picks",
         false,
@@ -3970,7 +3993,7 @@ public final class MainActivity extends ComponentActivity {
     int crossfade =
         AppDefaults.crossfadeSeconds(this);
     setting(
-        body,
+        group,
         "Crossfade",
         crossfade == 0
             ? "Off · natural song transitions"
@@ -3978,18 +4001,18 @@ public final class MainActivity extends ComponentActivity {
         false,
         this::crossfadeSettings);
     setting(
-        body,
+        group,
         "PureSong & skip intros",
         new PureSong(new SmartStore(this)).enabled()
             ? "On · recognized chapters and saved starts"
             : "Off · play full songs",
         false,
         () -> showPureSong(null));
-    setting(body, "Playback speed", "Choose 0.75× to 2×", false, this::playbackSpeed);
-    setting(body, "Sleep timer", "Pause playback after a time you choose", false, this::sleepTimer);
-    settingsGroup(body, "Library & data");
+    setting(group, "Playback speed", "Choose 0.75× to 2×", false, this::playbackSpeed);
+    setting(group, "Sleep timer", "Pause playback after a time you choose", false, this::sleepTimer);
+    group = settingsGroup(body, "Library & data");
     setting(
-        body,
+        group,
         "Auto-save offline music",
         "Save songs while listening · up to 500 MB · uses internet data",
         true,
@@ -4005,9 +4028,9 @@ public final class MainActivity extends ComponentActivity {
         });
     offlineSummary = text(offlineDescription(), 12, MUTED, false);
     offlineSummary.setPadding(dp(12), dp(4), dp(12), dp(16));
-    body.addView(offlineSummary);
+    group.addView(offlineSummary);
     setting(
-        body,
+        group,
         "Clear offline storage",
         "Remove saved audio · favourites and playlists stay",
         false,
@@ -4021,7 +4044,7 @@ public final class MainActivity extends ComponentActivity {
                 .setPositiveButton("Clear", (d, w) -> OfflineLibrary.get(this).clear())
                 .show());
     setting(
-        body,
+        group,
         "Data saver",
         "Prefer a lower bitrate for new online streams",
         true,
@@ -4032,13 +4055,13 @@ public final class MainActivity extends ComponentActivity {
           render();
         });
     setting(
-        body,
+        group,
         "Refresh phone library",
         "Scan audio files and update your library",
         false,
         this::requestScan);
     setting(
-        body,
+        group,
         "Clear listening history",
         "Your favourites and playlists will stay",
         false,
@@ -4056,7 +4079,7 @@ public final class MainActivity extends ComponentActivity {
                     })
                 .show());
     setting(
-        body,
+        group,
         "Clear recent searches",
         "Remove search terms and artist shortcuts saved on this phone",
         false,
@@ -4065,56 +4088,58 @@ public final class MainActivity extends ComponentActivity {
           invalidateTab("Home");
           message("Recent searches cleared");
         });
-    settingsGroup(body, "App & support");
+    group = settingsGroup(body, "App & support");
     setting(
-        body,
+        group,
         "Refresh & repair",
         "Reload music and temporary data · saved music stays",
         false,
         this::refreshApp);
     setting(
-        body,
+        group,
         "Report a problem",
         "Review device diagnostics and email " + AppDiagnostics.EMAIL,
         false,
         this::reportProblem);
     setting(
-        body,
+        group,
         "Automatic recovery",
         getSharedPreferences("settings", 0).getBoolean("auto_repair", true)
             ? "On · refresh temporary data after an app crash"
             : "Off · use Refresh & repair manually",
-        false,
+        true,
+        getSharedPreferences("settings", 0).getBoolean("auto_repair", true),
         () -> {
           android.content.SharedPreferences prefs = getSharedPreferences("settings", 0);
           prefs.edit().putBoolean("auto_repair", !prefs.getBoolean("auto_repair", true)).apply();
           render();
         });
     setting(
-        body,
+        group,
         "What’s new",
         "Version " + BuildConfig.VERSION_NAME + " · latest improvements",
         false,
         () -> showWhatsNew(false));
     setting(
-        body,
+        group,
         "Check for updates",
         "Installed " + BuildConfig.VERSION_NAME + " · tap to check",
         false,
         () -> checkUpdates(true));
     setting(
-        body,
+        group,
         "Automatic update checks",
         updates.automatic()
             ? "On · check once a day when you open the app"
             : "Off · check manually",
-        false,
+        true,
+        updates.automatic(),
         () -> {
           updates.automatic(!updates.automatic());
           render();
         });
     setting(
-        body,
+        group,
         "About VEXO Music",
         "Version " + BuildConfig.VERSION_NAME + " · Kavindu Kavishka",
         false,
@@ -4139,7 +4164,7 @@ public final class MainActivity extends ComponentActivity {
                 .setPositiveButton("OK", null)
                 .show());
     setting(
-        body,
+        group,
         "Open-source licences",
         "GPL-3.0 · NewPipe Extractor · AndroidX · OkHttp",
         false,
@@ -4400,9 +4425,24 @@ public final class MainActivity extends ComponentActivity {
       boolean on,
       Runnable action) {
     LinearLayout r = row();
-    r.setBackground(round(PANEL, dp(12)));
-    r.setPadding(dp(16), dp(14), dp(8), dp(14));
-    r.setMinimumHeight(dp(72));
+    if (parent.getChildCount() > 0) {
+      View line = new View(this);
+      line.setBackgroundColor(light ? 0x13000000 : 0x1affffff);
+      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 1);
+      lp.setMarginStart(dp(58));
+      lp.setMarginEnd(dp(12));
+      parent.addView(line, lp);
+    }
+    r.setBackground(touch(Color.TRANSPARENT, dp(16)));
+    r.setPadding(dp(12), dp(12), dp(8), dp(12));
+    r.setMinimumHeight(dp(64));
+    Icon mark = new Icon(this, settingIcon(title), TEXT);
+    mark.setGlyphSize(19);
+    mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    mark.setBackground(round(CONTROL, dp(12)));
+    LinearLayout.LayoutParams tile = new LinearLayout.LayoutParams(dp(36), dp(36));
+    tile.setMarginEnd(dp(10));
+    r.addView(mark, tile);
     LinearLayout labels = column();
     labels.addView(text(title, 15, TEXT, true));
     gap(labels, 5);
@@ -4411,9 +4451,28 @@ public final class MainActivity extends ComponentActivity {
     labels.addView(description);
     r.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
     if (toggle) {
-      TextView value = text(on ? "ON" : "OFF", 12, on ? LIME : MUTED, true);
-      value.setPadding(dp(12), 0, dp(8), 0);
-      r.addView(value);
+      // One accessible click target for the whole row, including the state indicator.
+      TextView state = text(on ? "ON" : "OFF", 10, on ? Color.WHITE : TEXT, true);
+      state.setSingleLine();
+      state.setGravity(Gravity.CENTER);
+      state.setBackground(round(on ? 0xff147443 : CONTROL, dp(20)));
+      state.setPadding(dp(6), dp(5), dp(6), dp(5));
+      android.graphics.drawable.GradientDrawable knob = round(on ? Color.WHITE : MUTED, dp(10));
+      knob.setBounds(0, 0, dp(17), dp(17));
+      state.setCompoundDrawablePadding(dp(4));
+      state.setCompoundDrawablesRelative(on ? null : knob, null, on ? knob : null, null);
+      state.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+      r.setContentDescription(title + ". " + detail);
+      r.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+        @Override public void onInitializeAccessibilityNodeInfo(
+            View host, android.view.accessibility.AccessibilityNodeInfo info) {
+          super.onInitializeAccessibilityNodeInfo(host, info);
+          info.setClassName(android.widget.Switch.class.getName());
+          info.setCheckable(true);
+          info.setChecked(on);
+        }
+      });
+      r.addView(state);
     } else {
       Icon forward = new Icon(this, "chevron", MUTED);
       forward.setGlyphSize(20);
@@ -4421,15 +4480,42 @@ public final class MainActivity extends ComponentActivity {
       r.addView(forward, new LinearLayout.LayoutParams(dp(32), dp(40)));
     }
     r.setOnClickListener(v -> action.run());
+    r.setFocusable(true);
     parent.addView(r);
-    gap(parent, 6);
   }
 
-  private void settingsGroup(LinearLayout parent, String title) {
-    if (parent.getChildCount() > 0) gap(parent, 18);
-    TextView label = text(title, 13, MUTED, true);
-    label.setPadding(dp(4), dp(8), dp(4), dp(12));
+  private static String settingIcon(String title) {
+    switch (title) {
+      case "Appearance": return "sun";
+      case "Your profile": case "VEXO account": return "person";
+      case "Notifications": return "bell";
+      case "YouTube taste": case "Autoplay related songs": return "play";
+      case "Music region": case "Song radio tuner": return "radio";
+      case "Crossfade": return "shuffle";
+      case "PureSong & skip intros": return "intro";
+      case "Sleep timer": case "Clear listening history": return "timer";
+      case "Clear recent searches": return "search";
+      case "Refresh phone library": case "Refresh & repair":
+      case "Automatic recovery": case "Reset radio feedback": return "refresh";
+      case "Auto-save offline music": case "Check for updates":
+      case "Automatic update checks": return "download";
+      case "Clear offline storage": case "Open-source licences": return "library";
+      case "What’s new": return "smart";
+      case "About VEXO Music": return "settings";
+      default: return "tune";
+    }
+  }
+
+  private LinearLayout settingsGroup(LinearLayout parent, String title) {
+    if (parent.getChildCount() > 0) gap(parent, 16);
+    TextView label = text(title, 17, TEXT, true);
+    label.setPadding(dp(4), dp(8), dp(4), dp(10));
     parent.addView(label);
+    LinearLayout card = column();
+    card.setBackground(surface(PANEL, dp(20)));
+    card.setClipToOutline(true);
+    parent.addView(card, new LinearLayout.LayoutParams(-1, -2));
+    return card;
   }
 
   private void openUrl(String url) {

@@ -4,6 +4,10 @@ import static space.vexo.music.Visuals.*;
 
 import android.content.Context;
 import android.graphics.Outline;
+import android.graphics.Color;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.view.*;
@@ -108,16 +112,23 @@ public final class NowPlayingPanel extends LinearLayout {
   public NowPlayingPanel(Context c, Actions actions) {
     super(c);
     setOrientation(VERTICAL);
-    tint(0xff263c33);
+    tint(0xff512851);
     LinearLayout top = row();
     top.setPadding(dp(12), dp(2), dp(12), dp(2));
     top.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-    top.addView(icon("down", TEXT, actions));
-    TextView heading = text("NOW PLAYING", 11, TEXT, true);
+    Icon close = icon("down", TEXT, actions);
+    close.setBackground(surface(softSurface(), dp(15)));
+    top.addView(close);
+    TextView heading = text("Now playing", 13, Color.WHITE, true);
     heading.setGravity(Gravity.CENTER);
-    heading.setLetterSpacing(.12f);
-    top.addView(heading, new LayoutParams(0, -2, 1));
-    top.addView(icon("queue", TEXT, actions));
+    heading.setPadding(dp(16), dp(8), dp(16), dp(8));
+    heading.setBackground(sunset(dp(18)));
+    FrameLayout center = new FrameLayout(c);
+    center.addView(heading, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+    top.addView(center, new LayoutParams(0, -2, 1));
+    Icon queue = icon("queue", TEXT, actions);
+    queue.setBackground(surface(softSurface(), dp(15)));
+    top.addView(queue);
     addView(top, new LayoutParams(-1, -2));
     scroll = new ScrollView(c);
     scroll.setClipToPadding(true);
@@ -137,12 +148,12 @@ public final class NowPlayingPanel extends LinearLayout {
         };
     body.setOrientation(VERTICAL);
     body.setGravity(Gravity.CENTER_HORIZONTAL);
-    body.setPadding(dp(24), dp(16), dp(24), dp(20));
+    body.setPadding(0, dp(4), 0, dp(20));
     scroll.addView(body, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL));
     addView(scroll, new LayoutParams(-1, 0, 1));
     LinearLayout footer = row();
     footer.setPadding(dp(16), dp(4), dp(16), dp(4));
-    footer.setBackgroundColor(light ? 0xeef7f9f7 : 0xee121212);
+    footer.setBackgroundColor(BG);
     TextView queueGrip = text("Up next  ↑", 13, TEXT, true);
     queueGrip.setGravity(Gravity.CENTER);
     queueGrip.setMinHeight(dp(48));
@@ -150,19 +161,17 @@ public final class NowPlayingPanel extends LinearLayout {
     queueGrip.setContentDescription("Open queue. Swipe up or tap");
     queueGrip.setOnClickListener(v -> actions.action("queue"));
     PlayerGestures.expand(queueGrip, () -> actions.action("queue"));
-    queueGrip.setBackground(touch(android.graphics.Color.TRANSPARENT, dp(12)));
-    footer.addView(queueGrip, new LayoutParams(0, -2, 1));
-    View divider = new View(c);
-    divider.setBackgroundColor(BORDER);
-    footer.addView(divider, new LayoutParams(dp(1), dp(20)));
+    queueGrip.setBackground(touch(PANEL, dp(16)));
     TextView lyricsTab = text("Lyrics", 13, TEXT, true);
     lyricsTab.setGravity(Gravity.CENTER);
     lyricsTab.setMinHeight(dp(48));
     lyricsTab.setFocusable(true);
     lyricsTab.setContentDescription("Open lyrics");
-    lyricsTab.setBackground(touch(android.graphics.Color.TRANSPARENT, dp(12)));
+    lyricsTab.setBackground(touch(PANEL, dp(16)));
     lyricsTab.setOnClickListener(v -> actions.action("lyrics"));
     footer.addView(lyricsTab, new LayoutParams(0, -2, 1));
+    footer.addView(new Space(c), new LayoutParams(dp(8), 1));
+    footer.addView(queueGrip, new LayoutParams(0, -2, 1));
     addView(footer, new LayoutParams(-1, -2));
     FrameLayout artwork =
         new FrameLayout(c) {
@@ -189,11 +198,11 @@ public final class NowPlayingPanel extends LinearLayout {
                 getResources().getConfiguration().orientation
                         == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                     ? dp(192)
-                    : dp(320);
+                    : dp(416);
             // Keep transport controls on screen when the user chooses larger text or a short display.
             if (availableHeight > 0) {
               float scale = Math.max(1f, getResources().getConfiguration().fontScale);
-              int spaceForArt = availableHeight - dp(Math.round(312 + 110 * scale));
+              int spaceForArt = availableHeight - dp(Math.round(274 + 110 * scale));
               max = Math.min(max, Math.max(dp(144), spaceForArt));
             }
             int side = Math.min(MeasureSpec.getSize(w), max);
@@ -203,7 +212,9 @@ public final class NowPlayingPanel extends LinearLayout {
           }
         };
     artwork.setBackground(round(PANEL, dp(16)));
-    artwork.setElevation(dp(3));
+    GradientDrawable fade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        new int[] {0, 0, 0, 0, light ? 0x7af9eff7 : 0x9417101e});
+    artwork.setForeground(fade);
     artwork.setClipToOutline(true);
     artwork.setOutlineProvider(
         new ViewOutlineProvider() {
@@ -232,7 +243,10 @@ public final class NowPlayingPanel extends LinearLayout {
     artwork.addView(art, new FrameLayout.LayoutParams(-1, -1));
     body.addView(artwork, new LayoutParams(-1, -2));
     cover = artwork;
-    gap(body, 24);
+    LinearLayout details = new LinearLayout(c);
+    details.setOrientation(VERTICAL);
+    details.setPadding(dp(20), dp(12), dp(20), 0);
+    body.addView(details, new LayoutParams(-1, -2));
     LinearLayout titles = row();
     titles.setGravity(Gravity.TOP);
     LinearLayout copy = new LinearLayout(c);
@@ -250,26 +264,40 @@ public final class NowPlayingPanel extends LinearLayout {
     favourite = icon("heart", LIME, actions);
     LayoutParams fp = new LayoutParams(dp(48), dp(48));
     fp.leftMargin = dp(8);
-    fp.topMargin = -dp(6);
+    favourite.setBackground(surface(softSurface(), dp(16)));
     titles.addView(favourite, fp);
-    body.addView(titles, new LayoutParams(-1, -2));
-    gap(body, 8);
+    details.addView(titles, new LayoutParams(-1, -2));
+    gap(details, 8);
     seek = new SeekBar(c);
     seek.setMax(1000);
     // Leave room for the entire thumb at both 0% and 100%, including on OEM SeekBars.
     android.graphics.drawable.GradientDrawable thumb =
         new android.graphics.drawable.GradientDrawable();
     thumb.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-    thumb.setColor(TEXT);
-    thumb.setSize(dp(12), dp(12));
+    thumb.setColor(light ? 0xffbc4017 : 0xffff753a);
+    thumb.setStroke(dp(1), Color.WHITE);
+    thumb.setSize(dp(18), dp(18));
+    seek.setThumbTintList(null);
     seek.setThumb(thumb);
-    seek.setThumbOffset(dp(6));
-    seek.setPadding(dp(10), 0, dp(10), 0);
+    seek.setThumbOffset(dp(9));
+    seek.setPadding(dp(12), 0, dp(12), 0);
     seek.setSplitTrack(false);
     seek.setContentDescription("Song position");
-    seek.setProgressTintList(android.content.res.ColorStateList.valueOf(TEXT));
-    seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(BORDER));
-    seek.setThumbTintList(android.content.res.ColorStateList.valueOf(TEXT));
+    GradientDrawable played = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+        new int[] {0xff843ed0, 0xffd43e7a, 0xffff7b30});
+    played.setCornerRadius(dp(4));
+    LayerDrawable rail = new LayerDrawable(new android.graphics.drawable.Drawable[] {
+        round(BORDER, dp(4)), new ClipDrawable(played, Gravity.START, ClipDrawable.HORIZONTAL)
+    });
+    rail.setId(0, android.R.id.background);
+    rail.setId(1, android.R.id.progress);
+    for (int i = 0; i < 2; i++) {
+      rail.setLayerHeight(i, dp(7));
+      rail.setLayerGravity(i, Gravity.FILL_HORIZONTAL | Gravity.CENTER_VERTICAL);
+    }
+    seek.setProgressTintList(null);
+    seek.setProgressBackgroundTintList(null);
+    seek.setProgressDrawable(rail);
     seek.setOnSeekBarChangeListener(
         new SeekBar.OnSeekBarChangeListener() {
           public void onStartTrackingTouch(SeekBar s) {
@@ -284,15 +312,14 @@ public final class NowPlayingPanel extends LinearLayout {
             if (user) actions.seek(value, false);
           }
         });
-    body.addView(seek, new LayoutParams(-1, dp(48)));
     LinearLayout times = row();
     times.setPadding(dp(2), 0, dp(2), 0);
     elapsed = text("0:00", 12, MUTED, false);
     duration = text("--:--", 12, MUTED, false);
     times.addView(elapsed, new LayoutParams(0, -2, 1));
     times.addView(duration);
-    body.addView(times, new LayoutParams(-1, -2));
-    gap(body, 10);
+    details.addView(times, new LayoutParams(-1, -2));
+    details.addView(seek, new LayoutParams(-1, dp(48)));
     TransportControls transport = new TransportControls(c);
     transport.setGravity(Gravity.CENTER);
     shuffle = icon("shuffle", MUTED, actions);
@@ -305,10 +332,10 @@ public final class NowPlayingPanel extends LinearLayout {
     transport.addView(icon("next", TEXT, actions));
     repeat = icon("repeat", MUTED, actions);
     transport.addView(repeat);
-    body.addView(transport, new LayoutParams(-1, dp(72)));
-    gap(body, 14);
+    details.addView(transport, new LayoutParams(-1, dp(72)));
+    gap(details, 14);
     LinearLayout tools = row();
-    tools.setBackground(round(Visuals.softSurface(), dp(24)));
+
     tools.addView(icon("timer", MUTED, actions), new LayoutParams(0, dp(48), 1));
     speed = text("1×", 13, TEXT, true);
     speed.setGravity(Gravity.CENTER);
@@ -322,8 +349,14 @@ public final class NowPlayingPanel extends LinearLayout {
     sp.setMargins(0, 0, 0, 0);
     tools.addView(speed, sp);
     tools.addView(icon("more", MUTED, actions), new LayoutParams(0, dp(48), 1));
-    body.addView(tools, new LayoutParams(-1, -2));
-    gap(body, 14);
+    for (int i = 0; i < tools.getChildCount(); i++) {
+      View tool = tools.getChildAt(i);
+      tool.setBackground(new android.graphics.drawable.InsetDrawable(
+          touch(softSurface(), dp(14)), dp(6), dp(4), dp(6), dp(4)));
+      tool.setPadding(0, 0, 0, 0);
+    }
+    details.addView(tools, new LayoutParams(-1, -2));
+    gap(details, 14);
     radioStatus = text("", 12, MUTED, false);
     radioStatus.setMaxLines(2);
     radioStatus.setEllipsize(TextUtils.TruncateAt.END);
@@ -333,10 +366,10 @@ public final class NowPlayingPanel extends LinearLayout {
     radioStatus.setBackground(round(PANEL, dp(8)));
     radioStatus.setContentDescription("View radio queue");
     radioStatus.setOnClickListener(v -> actions.action("queue"));
-    body.addView(radioStatus, new LayoutParams(-1, -2));
-    gap(body, 8);
+    details.addView(radioStatus, new LayoutParams(-1, -2));
+    gap(details, 8);
     state = text("", 11, MUTED, false);
     state.setGravity(Gravity.CENTER);
-    body.addView(state, new LayoutParams(-1, -2));
+    details.addView(state, new LayoutParams(-1, -2));
   }
 }

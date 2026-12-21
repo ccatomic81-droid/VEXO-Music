@@ -1,9 +1,12 @@
 plugins { id 'com.android.application'; id 'com.google.gms.google-services' }
+// The opt-in UI build has an isolated data directory and cannot replace a signed install.
+def uiPreview = providers.gradleProperty('vexoUiPreview').getOrElse('false').toBoolean()
 android {
     namespace 'space.vexo.music'
     compileSdk 35
     defaultConfig {
-        applicationId 'space.vexo.music.radio'
+        applicationId (uiPreview ? 'space.vexo.music.radio.preview' : 'space.vexo.music.radio')
+        manifestPlaceholders = [vexoName: uiPreview ? 'VEXO Preview' : 'VEXO Music']
         minSdk 26
         targetSdk 35
         versionCode 52
@@ -23,7 +26,11 @@ android {
     }
     buildTypes {
         release {
-            if (System.getenv('VEXO_KEYSTORE_PATH')) signingConfig signingConfigs.authorizedRelease
+            if (uiPreview) {
+                signingConfig signingConfigs.debug
+            } else if (System.getenv('VEXO_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.authorizedRelease
+            }
         }
     }
     buildFeatures { buildConfig true }

@@ -100,7 +100,13 @@ final class SearchBrowsePanel extends LinearLayout {
             card.setPadding(dp(14), dp(16), dp(14), dp(16));
             card.setMinHeight(dp(92));
             card.setMaxLines(3);
-            card.setBackground(round(category.color, dp(10)));
+            android.graphics.drawable.GradientDrawable tile =
+                new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TR_BL,
+                    new int[] {category.color, 0xff26192f});
+            tile.setCornerRadius(dp(18));
+            tile.setStroke(1, 0x2affffff);
+            card.setBackground(tile);
             card.setContentDescription("Browse " + category.name + " music");
             card.setOnClickListener(v -> listener.category(category));
             line.addView(card, params);

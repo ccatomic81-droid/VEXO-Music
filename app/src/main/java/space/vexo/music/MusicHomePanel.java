@@ -24,7 +24,7 @@ import org.json.JSONObject;
 final class MusicHomePanel extends MusicSurface {
   private long avatarVersion;
   private LinearLayout personalSlot, trendingShelf, artistSlot;
-  private LinearLayout quickPicksSlot;
+  private LinearLayout quickPicksSlot, dailySlot;
   private final Map<View, Track> quickRows = new LinkedHashMap<>();
   private final Map<View, PlayingIndicator> quickIndicators = new HashMap<>();
   private String playingId = "";
@@ -130,6 +130,7 @@ final class MusicHomePanel extends MusicSurface {
   }
 
   void updateMix(MixCatalogue.Mix mix, List<Track> list) {
+    if (mix.id.equals("daily") && dailySlot != null) showDaily(mix, list);
     if (mix.id.equals("trending") && trendingShelf != null) {
       trendingShelf.removeAllViews();
       for (int i = 0; i < Math.min(6, list.size()); i++) {
@@ -144,6 +145,43 @@ final class MusicHomePanel extends MusicSurface {
     }
     linearLayout.removeViewAt(0);
     linearLayout.addView(cover(mix.name, list, shelfCardSize(), mix.color), 0);
+  }
+
+  // Use only the region's real daily selection. The regular discovery shelf remains available
+  // before the first mix arrives, including when the device is offline.
+  private void showDaily(MixCatalogue.Mix mix, List<Track> songs) {
+    dailySlot.removeAllViews();
+    if (songs.isEmpty()) return;
+    LinearLayout card = column();
+    card.setPadding(dp(12), dp(8), dp(12), dp(12));
+    card.setBackground(Visuals.surface(Visuals.PANEL, dp(20)));
+    LinearLayout head = row();
+    LinearLayout copy = column();
+    copy.addView(text(mix.name, 19, Visuals.TEXT, true));
+    gap(copy, 3);
+    copy.addView(text("Your daily soundtrack", 12, Visuals.MUTED, false));
+    head.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+    Visuals.Icon play = new Visuals.Icon(getContext(), "play", Visuals.TEXT);
+    play.setBackground(Visuals.touch(Visuals.CONTROL, dp(24)));
+    play.setContentDescription("Play Daily Mix");
+    play.setOnClickListener(v -> listener.mixPlay(mix, songs, 0));
+    head.addView(play, new LinearLayout.LayoutParams(dp(48), dp(48)));
+    card.addView(head);
+    gap(card, 10);
+    LinearLayout art = row();
+    for (int i = 0; i < Math.min(4, songs.size()); i++) {
+      ImageView cover = new RoundedArtwork(getContext());
+      cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+      Visuals.artwork(cover, songs.get(i));
+      LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(0, dp(70), 1);
+      if (i > 0) slot.setMarginStart(dp(7));
+      art.addView(cover, slot);
+    }
+    card.addView(art);
+    card.setContentDescription("Open Daily Mix");
+    card.setOnClickListener(v -> listener.mix(mix));
+    dailySlot.addView(card);
+    gap(dailySlot, 12);
   }
 
   MusicHomePanel(
@@ -195,9 +233,7 @@ final class MusicHomePanel extends MusicSurface {
     linearLayoutRow.setMinimumHeight(dp(64));
     linearLayoutRow.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
     Visuals.Icon search = new Visuals.Icon(context, "search", Visuals.TEXT);
-    search.setBackground(Visuals.touch(android.graphics.Color.TRANSPARENT, dp(24)));
-    search.setOnClickListener(v -> listener.search());
-    linearLayoutRow.addView(search, new LinearLayout.LayoutParams(dp(48), dp(48)));
+
     LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(48), dp(48));
     avatarParams.leftMargin = dp(6);
     linearLayoutRow.addView(this.profileAvatar, avatarParams);
@@ -235,6 +271,19 @@ final class MusicHomePanel extends MusicSurface {
         });
     this.body.addView(linearLayoutRow);
     gap(this.body, 8);
+    LinearLayout searchBar = row();
+    searchBar.setBackground(Visuals.surface(Visuals.PANEL, dp(26)));
+    searchBar.setContentDescription("Open music search");
+    searchBar.setOnClickListener(v -> listener.search());
+    searchBar.setFocusable(true);
+    search.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    searchBar.addView(search, new LinearLayout.LayoutParams(dp(48), dp(48)));
+    TextView hint = text("Search songs or artists", 14, Visuals.MUTED, false);
+    hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    hint.setPadding(0, dp(8), dp(12), dp(8));
+    searchBar.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
+    this.body.addView(searchBar);
+    gap(this.body, 6);
     try {
       zEnabled = new PureSong(new SmartStore(context)).enabled();
     } catch (IllegalStateException unused) {
@@ -301,12 +350,12 @@ final class MusicHomePanel extends MusicSurface {
                 }
               });
       textViewAction2.setTextSize(13);
-      textViewAction2.setTextColor(str6.equals(str3) ? Visuals.BG : Visuals.TEXT);
+      textViewAction2.setTextColor(str6.equals(str3) ? android.graphics.Color.WHITE : Visuals.TEXT);
       textViewAction2.setSelected(str6.equals(str3));
       textViewAction2.setMinHeight(dp(48));
       textViewAction2.setBackground(
           new android.graphics.drawable.InsetDrawable(
-              Visuals.touch(str6.equals(str3) ? Visuals.TEXT : Visuals.softSurface(), dp(10)),
+              str6.equals(str3) ? Visuals.sunset(dp(20)) : Visuals.touch(Visuals.softSurface(), dp(20)),
               0,
               dp(6),
               0,
@@ -337,7 +386,7 @@ final class MusicHomePanel extends MusicSurface {
         TextView chip = action(labels[mood], false, () -> listener.mix(target));
         chip.setTextSize(14);
         chip.setBackground(new android.graphics.drawable.InsetDrawable(
-            Visuals.touch(Visuals.softSurface(), dp(10)), 0, dp(4), 0, dp(4)));
+            Visuals.touch(Visuals.softSurface(), dp(20)), 0, dp(4), 0, dp(4)));
         chip.setPadding(dp(16), dp(10), dp(16), dp(10));
         LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(-2, -2);
         chipParams.rightMargin = dp(8);
@@ -349,10 +398,15 @@ final class MusicHomePanel extends MusicSurface {
     }
     quickPicksSlot = column();
     if (!str3.equals("Playlists")) {
+      dailySlot = column();
+      body.addView(dailySlot);
+      MixCatalogue.Mix daily = MixCatalogue.find("daily", str);
+      List<Track> soundtrack = mixCatalogue.cached(daily, str);
+      showDaily(daily, soundtrack);
       body.addView(quickPicksSlot);
       List<Track> picks = new ArrayList<>(libraryStore.tracks("history"));
       picks.addAll(libraryStore.tracks("favourites"));
-      if (picks.isEmpty()) picks.addAll(mixCatalogue.cached(MixCatalogue.find("daily", str), str));
+      if (picks.isEmpty()) picks.addAll(soundtrack);
       if (picks.isEmpty() && regionalFeed != null) picks.addAll(regionalFeed.tracks);
       quickPicks(picks);
     }
@@ -649,8 +703,10 @@ final class MusicHomePanel extends MusicSurface {
       jSONObject = new JSONObject();
     }
     JSONObject jSONObject2 = jSONObject;
-    if (jSONObject2.optBoolean("focus") && quickPicksSlot != null)
+    if (jSONObject2.optBoolean("focus") && quickPicksSlot != null) {
       quickPicksSlot.setVisibility(View.GONE);
+      if (dailySlot != null) dailySlot.setVisibility(View.GONE);
+    }
     Iterator<List<View>> it = linkedHashMap.values().iterator();
     while (it.hasNext()) {
       Iterator<View> it2 = it.next().iterator();
@@ -781,7 +837,7 @@ final class MusicHomePanel extends MusicSurface {
     for (Map.Entry<View, Track> entry : quickRows.entrySet()) {
       boolean current = playingId.equals(entry.getValue().url);
       entry.getKey().setBackground(Visuals.touch(
-          current ? Visuals.softSurface() : android.graphics.Color.TRANSPARENT, dp(12)));
+          current ? Visuals.SELECTED : Visuals.PANEL, dp(16)));
       entry.getKey().setSelected(current);
       PlayingIndicator indicator = quickIndicators.get(entry.getKey());
       indicator.setVisibility(current ? View.VISIBLE : View.GONE);
@@ -806,12 +862,9 @@ final class MusicHomePanel extends MusicSurface {
     heading.addView(text("Quick picks", 22, Visuals.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
     TextView all = action("Play all", false, () -> listener.play(picks, 0));
     all.setTextSize(12);
-    android.graphics.drawable.GradientDrawable outline = Visuals.round(android.graphics.Color.TRANSPARENT, dp(20));
-    outline.setStroke(dp(1), Visuals.BORDER);
+    all.setTextColor(android.graphics.Color.WHITE);
     all.setBackground(new android.graphics.drawable.InsetDrawable(
-        new android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(Visuals.softSurface()), outline, null),
-        0, dp(6), 0, dp(6)));
+        Visuals.sunset(dp(20)), 0, dp(6), 0, dp(6)));
     all.setPadding(dp(16), dp(8), dp(16), dp(8));
     heading.addView(all);
     quickPicksSlot.addView(heading);
@@ -836,7 +889,7 @@ final class MusicHomePanel extends MusicSurface {
         final int index = at;
         Track track = picks.get(at);
         LinearLayout song = row();
-        song.setPadding(dp(4), dp(8), dp(4), dp(8));
+        song.setPadding(dp(8), dp(7), dp(4), dp(7));
         FrameLayout art = new FrameLayout(getContext());
         ImageView image = new RoundedArtwork(getContext());
         art.addView(image, new FrameLayout.LayoutParams(-1, -1));
@@ -861,7 +914,9 @@ final class MusicHomePanel extends MusicSurface {
         song.setContentDescription("Play " + track.title + " by " + track.artist);
         song.setOnClickListener(v -> listener.play(picks, index));
         quickRows.put(song, track); quickIndicators.put(song, indicator);
-        page.addView(song, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams songParams = new LinearLayout.LayoutParams(-1, -2);
+        songParams.bottomMargin = dp(6);
+        page.addView(song, songParams);
       }
       LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(280), -2);
       size.rightMargin = dp(12);
@@ -1013,7 +1068,7 @@ final class MusicHomePanel extends MusicSurface {
       int i,
       final Runnable runnable) {
     LinearLayout linearLayoutRow = row();
-    linearLayoutRow.setBackground(Visuals.round(Visuals.PANEL, dp(8)));
+    linearLayoutRow.setBackground(Visuals.surface(Visuals.PANEL, dp(16)));
     linearLayoutRow.setPadding(dp(8.0f), dp(10.0f), dp(8.0f), dp(10.0f));
     linearLayoutRow.setMinimumHeight(dp(68.0f));
     FrameLayout frameLayoutCover = cover(str, list, 44, i);

@@ -10,32 +10,32 @@ public final class Visuals {
   // Updated on the UI thread before rebuilding the activity; every surface reads this palette.
   public static boolean light;
   public static int BG = 0xff121212,
-      PANEL = 0xff181818,
+      PANEL = 0xff1c1a20,
       TEXT = Color.WHITE,
-      MUTED = 0xffb3b3b3,
-      ACCENT = 0xff1ed760,
+      MUTED = 0xffbfb9c7,
+      ACCENT = 0xffff986f,
       LIME = ACCENT,
       PURPLE = ACCENT;
-  public static int CONTROL = 0xff292929,
-      BORDER = 0xff3b4540,
-      DIALOG = 0xff202322,
-      SELECTED = 0xff203c2a,
-      PLAYER_MID = 0xff191d1a,
-      MINI = 0xff283b32;
+  public static int CONTROL = 0xff2b282f,
+      BORDER = 0xff413c48,
+      DIALOG = 0xff221f28,
+      SELECTED = 0xff462c41,
+      PLAYER_MID = 0xff201824,
+      MINI = 0xff302335;
 
   static void appearance(boolean value) {
     light = value;
     BG = value ? 0xfff7f9f7 : 0xff121212;
-    PANEL = value ? 0xffeef1ee : 0xff181818;
-    TEXT = value ? 0xff17231b : Color.WHITE;
-    MUTED = value ? 0xff526158 : 0xffb3b3b3;
-    ACCENT = LIME = PURPLE = value ? 0xff087d35 : 0xff1ed760;
-    CONTROL = value ? 0xffe1e8e2 : 0xff292929;
-    BORDER = value ? 0xffb6c6bb : 0xff3b4540;
-    DIALOG = value ? 0xfffbfdfb : 0xff202322;
-    SELECTED = value ? 0xffd4eddb : 0xff203c2a;
-    PLAYER_MID = value ? 0xffedf3ee : 0xff191d1a;
-    MINI = value ? 0xffd9ecdf : 0xff283b32;
+    PANEL = value ? 0xffffffff : 0xff1c1a20;
+    TEXT = value ? 0xff1b1820 : Color.WHITE;
+    MUTED = value ? 0xff605967 : 0xffbfb9c7;
+    ACCENT = LIME = PURPLE = value ? 0xff892d76 : 0xffff986f;
+    CONTROL = value ? 0xfff1eef4 : 0xff2b282f;
+    BORDER = value ? 0xffdcd8e1 : 0xff413c48;
+    DIALOG = value ? 0xffffffff : 0xff221f28;
+    SELECTED = value ? 0xfff4e2f0 : 0xff462c41;
+    PLAYER_MID = value ? 0xfff9eff7 : 0xff201824;
+    MINI = value ? 0xfff1e5f3 : 0xff302335;
   }
 
   public static GradientDrawable round(int color, float radius) {
@@ -50,6 +50,21 @@ public final class Visuals {
     return new android.graphics.drawable.RippleDrawable(
         android.content.res.ColorStateList.valueOf(light ? 0x16000000 : 0x24ffffff),
         round(color, radius), round(Color.WHITE, radius));
+  }
+
+  static GradientDrawable surface(int fill, float radius) {
+    GradientDrawable card = round(fill, radius);
+    card.setStroke(1, light ? 0x170e081b : 0x23ffffff);
+    return card;
+  }
+
+  // White labels remain legible even at the warm end of the gradient.
+  static android.graphics.drawable.Drawable sunset(float radius) {
+    GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.TR_BL,
+        new int[] {0xffc24a13, 0xffb42368, 0xff692bb0});
+    fill.setCornerRadius(radius);
+    return new android.graphics.drawable.RippleDrawable(
+        android.content.res.ColorStateList.valueOf(0x35ffffff), fill, round(Color.WHITE, radius));
   }
 
   static int softSurface() { return light ? 0x16000000 : 0x18ffffff; }
@@ -197,6 +212,30 @@ public final class Visuals {
       }
       Path a = new Path();
       switch (name) {
+        case "person":
+          c.drawCircle(12, 7, 4, p);
+          a.moveTo(4, 21);
+          a.cubicTo(4, 11, 20, 11, 20, 21);
+          c.drawPath(a, p);
+          break;
+        case "bell":
+          a.moveTo(5, 11);
+          a.cubicTo(5, 1, 19, 1, 19, 11);
+          a.lineTo(19, 14);
+          a.lineTo(21, 17);
+          a.lineTo(3, 17);
+          a.lineTo(5, 14);
+          a.close();
+          c.drawPath(a, p);
+          c.drawArc(10, 17, 14, 21, 15, 150, false, p);
+          break;
+        case "sun":
+          c.drawCircle(12, 12, 4.5f, p);
+          for (int ray = 0; ray < 8; ray++) {
+            c.drawLine(12, 2, 12, 4, p);
+            c.rotate(45, 12, 12);
+          }
+          break;
         case "intro":
           c.drawLine(3, 9, 3, 15, p);
           c.drawLine(7, 5, 7, 19, p);

@@ -109,7 +109,7 @@ class MusicSurface extends ScrollView {
     FrameLayout frameLayout = new FrameLayout(getContext());
     GradientDrawable gradientDrawable =
         new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {i2, -14670285});
-    gradientDrawable.setCornerRadius(dp(6));
+    gradientDrawable.setCornerRadius(dp(15));
     frameLayout.setBackground(gradientDrawable);
     frameLayout.setClipToOutline(true);
     Iterator<Track> it = list.iterator();

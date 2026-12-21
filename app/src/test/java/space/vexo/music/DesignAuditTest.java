@@ -15,6 +15,32 @@ import org.robolectric.annotation.*;
 @Config(sdk = 35, qualifiers = "w320dp-h640dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class DesignAuditTest {
+  @Test public void homeSearchAndGroupedSettingsOpenTheirOriginalDestinations() throws Exception {
+    new UiSmokeTest().isolateUiFromMediaService();
+    SearchUiTest find = new SearchUiTest();
+    for (int theme : new int[] {1, 2}) {
+      AppAppearance.save(RuntimeEnvironment.getApplication(), theme);
+      try (var activity = Robolectric.buildActivity(MainActivity.class).setup()) {
+        View root = activity.get().findViewById(android.R.id.content);
+        assertTrue(find.description(root, "Open music search").performClick());
+        assertTrue(find.description(root, "Search songs or artists") instanceof EditText);
+        find.description(root, "Settings tab").performClick();
+        View appearance = (View) find.text(root, "Appearance").getParent().getParent();
+        View profile = (View) find.text(root, "Your profile").getParent().getParent();
+        View region = (View) find.text(root, "Music region").getParent().getParent();
+        assertSame(appearance.getParent(), profile.getParent());
+        assertNotSame(profile.getParent(), region.getParent());
+        assertTrue(profile.performClick());
+        assertNotNull(find.text(root, "Save profile"));
+        assertNotNull(find.text(root, "Likes"));
+        assertNotNull(find.text(root, "Recent"));
+        find.capture(root, "profile-redesign-" + theme, 640);
+        find.description(root, "Back").performClick();
+        assertNotNull(find.text(root, "Playback & discovery"));
+      }
+    }
+  }
+
   @After public void reset() { Visuals.appearance(false); }
 
   @Test public void unchangedDockSpacingDoesNotScheduleAnotherRecyclerLayout() throws Exception {

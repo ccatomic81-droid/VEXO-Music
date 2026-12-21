@@ -1,0 +1,57 @@
+name: Build side-by-side VEXO Preview
+on:
+  pull_request:
+    paths: ['app/**', '.github/workflows/ui-preview.yml']
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build a separate install with the runner's test certificate
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          # Use the existing public resources for compilation. This does not register a
+          # new Firebase app or enable Google sign-in for the preview certificate.
+          mkdir -p app/src/release
+          config=app/src/release/google-services.json
+          test ! -e "$config"
+          trap 'rm -f "$config"' EXIT
+          jq '.client |= map(select(.client_info.android_client_info.package_name == "space.vexo.music.radio") | .client_info.android_client_info.package_name = "space.vexo.music.radio.preview")' app/google-services.json > "$config"
+          bash gradlew --no-daemon -PvexoUiPreview=true :app:assembleRelease
+      - name: Verify preview identity, label and signature
+        run: |
+          set -euo pipefail
+          mkdir -p preview
+          apk=VEXO-Preview-0.30.2-dev.apk
+          cp app/build/outputs/apk/release/app-release.apk "preview/$apk"
+          cd preview
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee certificate.txt
+          "$tools/aapt" dump badging "$apk" > badging.txt
+          grep -F "package: name='space.vexo.music.radio.preview' versionCode='52' versionName='0.30.2-dev'" badging.txt
+          grep -F "application-label:'VEXO Preview'" badging.txt
+          if grep -q 'application-debuggable' badging.txt; then exit 1; fi
+          sha256sum "$apk" | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VEXO-Preview-APK
+          path: preview/*
+          if-no-files-found: error
+          retention-days: 30
